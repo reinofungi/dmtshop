@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VPN Detection Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #000;
+            color: #fff;
+        }
+        .test-result {
+            background: #333;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border-left: 4px solid #00ffcc;
+        }
+        .success { border-left-color: #00ff00; }
+        .error { border-left-color: #ff0000; }
+        button {
+            background: #00ffcc;
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 10px 5px;
+        }
+        button:hover { background: #00ccaa; }
+        .clear-btn {
+            background: #ff4444;
+            color: #fff;
+        }
+        .clear-btn:hover { background: #cc0000; }
+    </style>
+</head>
+<body>
+    <h1>🔍 VPN Detection Test</h1>
+    <p>Esta página prueba el sistema de detección automática de ubicación para VPN.</p>
+    
+    <button onclick="testDetection()">🚀 Probar Detección Automática</button>
+    <button onclick="clearStorage()" class="clear-btn">🗑️ Limpiar localStorage</button>
+    <button onclick="showCurrentSettings()">📊 Ver Configuración Actual</button>
+    
+    <div id="results"></div>
+    
+    <script>
+        // Copiar el sistema de detección del proyecto principal
+        const countryMappings = {
+            'CO': { lang: 'es', currency: 'COP' },
+            'MX': { lang: 'es', currency: 'MXN' },
+            'ES': { lang: 'es', currency: 'EUR' },
+            'AR': { lang: 'es', currency: 'USD' },
+            'PE': { lang: 'es', currency: 'USD' },
+            'VE': { lang: 'es', currency: 'USD' },
+            'CL': { lang: 'es', currency: 'USD' },
+            'EC': { lang: 'es', currency: 'USD' },
+            'GT': { lang: 'es', currency: 'USD' },
+            'CU': { lang: 'es', currency: 'USD' },
+            'BO': { lang: 'es', currency: 'USD' },
+            'DO': { lang: 'es', currency: 'USD' },
+            'HN': { lang: 'es', currency: 'USD' },
+            'PY': { lang: 'es', currency: 'USD' },
+            'SV': { lang: 'es', currency: 'USD' },
+            'NI': { lang: 'es', currency: 'USD' },
+            'CR': { lang: 'es', currency: 'USD' },
+            'PA': { lang: 'es', currency: 'USD' },
+            'UY': { lang: 'es', currency: 'USD' },
+            'GQ': { lang: 'es', currency: 'USD' },
+            'PR': { lang: 'es', currency: 'USD' },
+            'GB': { lang: 'en', currency: 'GBP' },
+            'AE': { lang: 'en', currency: 'AED' },
+            'DE': { lang: 'en', currency: 'EUR' },
+            'FR': { lang: 'en', currency: 'EUR' },
+            'IT': { lang: 'en', currency: 'EUR' },
+            'NL': { lang: 'en', currency: 'EUR' },
+            'BE': { lang: 'en', currency: 'EUR' },
+            'AT': { lang: 'en', currency: 'EUR' },
+            'PT': { lang: 'en', currency: 'EUR' },
+            'IE': { lang: 'en', currency: 'EUR' },
+            'FI': { lang: 'en', currency: 'EUR' },
+            'GR': { lang: 'en', currency: 'EUR' },
+            'US': { lang: 'en', currency: 'USD' },
+            'CA': { lang: 'en', currency: 'USD' },
+            'AU': { lang: 'en', currency: 'USD' },
+            'NZ': { lang: 'en', currency: 'USD' }
+        };
+
+        const defaultMapping = { lang: 'en', currency: 'USD' };
+
+        const ipDetectionApis = [
+            {
+                name: 'FreeIPAPI',
+                url: 'https://freeipapi.com/api/json/',
+                parser: (data) => ({
+                    countryCode: data.countryCode,
+                    countryName: data.countryName
+                })
+            },
+            {
+                name: 'IPAPI.co',
+                url: 'https://ipapi.co/json/',
+                parser: (data) => ({
+                    countryCode: data.country_code,
+                    countryName: data.country_name
+                })
+            },
+            {
+                name: 'IP-API',
+                url: 'http://ip-api.com/json/',
+                parser: (data) => ({
+                    countryCode: data.countryCode,
+                    countryName: data.country
+                })
+            }
+        ];
+
+        function addResult(message, type = 'info') {
+            const results = document.getElementById('results');
+            const div = document.createElement('div');
+            div.className = `test-result ${type}`;
+            div.innerHTML = message;
+            results.appendChild(div);
+        }
+
+        async function testDetection() {
+            addResult('🚀 Iniciando prueba de detección automática...', 'info');
+            
+            // Limpiar resultados anteriores
+            document.getElementById('results').innerHTML = '';
+            
+            try {
+                const location = await detectLocationWithFallback();
+                const settings = getLanguageAndCurrency(location.countryCode);
+                
+                addResult(`✅ Ubicación detectada: ${location.countryName} (${location.countryCode})`, 'success');
+                addResult(`🌐 Idioma recomendado: ${settings.lang}`, 'success');
+                addResult(`💰 Moneda recomendada: ${settings.currency}`, 'success');
+                
+                // Simular aplicación de configuración
+                localStorage.setItem('dmt_lang', settings.lang);
+                localStorage.setItem('dmt_currency', settings.currency);
+                
+                addResult(`💾 Configuración guardada en localStorage`, 'success');
+                addResult(`🔄 Recarga la página principal para ver los cambios`, 'info');
+                
+            } catch (error) {
+                addResult(`❌ Error en detección: ${error.message}`, 'error');
+            }
+        }
+
+        async function detectLocationWithFallback() {
+            for (const api of ipDetectionApis) {
+                try {
+                    addResult(`🔍 Probando API: ${api.name}...`, 'info');
+                    const response = await fetch(api.url);
+                    
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+                    
+                    const data = await response.json();
+                    const location = api.parser(data);
+                    
+                    addResult(`✅ ${api.name} funcionó: ${location.countryName}`, 'success');
+                    return location;
+                } catch (error) {
+                    addResult(`⚠️ ${api.name} falló: ${error.message}`, 'error');
+                    continue;
+                }
+            }
+            
+            addResult('❌ Todas las APIs fallaron, usando ubicación por defecto', 'error');
+            return { countryCode: 'US', countryName: 'United States', currency: 'USD' };
+        }
+
+        function getLanguageAndCurrency(countryCode) {
+            const mapping = countryMappings[countryCode] || defaultMapping;
+            return mapping;
+        }
+
+        function clearStorage() {
+            localStorage.removeItem('dmt_lang');
+            localStorage.removeItem('dmt_currency');
+            localStorage.removeItem('dmt_manual_preferences');
+            addResult('🗑️ localStorage limpiado', 'info');
+        }
+
+        function showCurrentSettings() {
+            const lang = localStorage.getItem('dmt_lang');
+            const currency = localStorage.getItem('dmt_currency');
+            const manual = localStorage.getItem('dmt_manual_preferences');
+            
+            addResult(`📊 Configuración actual:`, 'info');
+            addResult(`🌐 Idioma: ${lang || 'No guardado'}`, 'info');
+            addResult(`💰 Moneda: ${currency || 'No guardada'}`, 'info');
+            addResult(`⚙️ Preferencias manuales: ${manual || 'No establecidas'}`, 'info');
+        }
+
+        // Auto-run test on page load
+        window.addEventListener('load', () => {
+            addResult('🔍 Página de prueba de detección VPN cargada', 'info');
+            showCurrentSettings();
+        });
+    </script>
+</body>
+</html>
